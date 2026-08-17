@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helix AI — Your personal AI assistant</title>
+<meta name="description" content="Helix AI writes, ships code, runs models, and scripts your automations — all inside one continuous thread.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23050505'/%3E%3Cpath d='M5 3c0 0 14 4 14 9s-14 9-14 9' stroke='%23f5f5f2' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Cpath d='M19 3c0 0-14 4-14 9s14 9 14 9' stroke='%23f5f5f2' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050505;
+    --surface:#0c0c0e;
+    --surface-2:#131316;
+    --line: rgba(245,245,242,0.10);
+    --line-strong: rgba(245,245,242,0.22);
+    --fg:#f5f5f2;
+    --fg-muted:#a6a6ab;
+    --fg-faint:#6d6d72;
+    --invert-bg:#f5f5f2;
+    --invert-fg:#0a0a0a;
+    --radius-s: 6px;
+    --radius-m: 12px;
+    --radius-l: 20px;
+    --max: 1180px;
+    --nav-h: 76px;
+    --ease: cubic-bezier(.16,.8,.24,1);
+    --font-display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-body: 'Inter', 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--font-body);
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img,svg{display:block;max-width:100%;}
+  a{color:inherit;text-decoration:none;}
+  ul{list-style:none;}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;}
+
+  ::selection{background:var(--fg); color:var(--bg);}
+
+  :focus-visible{
+    outline: 1.5px solid var(--fg);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* grain texture */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    z-index: 999;
+    pointer-events:none;
+    opacity:0.045;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 32px;}
+  section{position:relative;}
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--fg-faint);
+    display:flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:16px; height:1px;
+    background:var(--fg-faint);
+  }
+
+  h1,h2,h3,h4{font-family:var(--font-display); font-weight:600; letter-spacing:-0.01em;}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:14px 26px;
+    font-family:var(--font-body);
+    font-size:14.5px;
+    font-weight:600;
+    border-radius:999px;
+    transition: transform .35s var(--ease), background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease);
+    white-space:nowrap;
+  }
+  .btn-primary{
+    background:var(--fg); color:var(--bg);
+  }
+  .btn-primary:hover{ background:#fff; }
+  .btn-ghost{
+    border:1px solid var(--line-strong);
+    color:var(--fg);
+  }
+  .btn-ghost:hover{ border-color: var(--fg); background:rgba(245,245,242,0.04); }
+  .btn-sm{ padding:10px 18px; font-size:13px; }
+  .btn-block{ width:100%; }
+
+  /* ---------- Nav ---------- */
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:500;
+    height:var(--nav-h);
+    display:flex; align-items:center;
+    border-bottom:1px solid transparent;
+    transition: border-color .3s var(--ease), background .3s var(--ease), backdrop-filter .3s var(--ease);
+  }
+  header.scrolled{
+    background:rgba(5,5,5,0.72);
+    backdrop-filter: blur(14px) saturate(120%);
+    border-bottom-color: var(--line);
+  }
+  .nav-inner{
+    width:100%;
+    max-width:var(--max); margin:0 auto; padding:0 32px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo{ display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; font-size:18px; letter-spacing:-0.01em;}
+  .logo-mark{ width:26px; height:26px; flex-shrink:0; }
+  .logo-mark path{ stroke:var(--fg); }
+  .logo small{ font-family:var(--font-mono); font-size:10px; color:var(--fg-faint); font-weight:400; letter-spacing:0.08em; margin-left:2px; }
+
+  .nav-links{ display:flex; align-items:center; gap:38px; }
+  .nav-links a{
+    font-size:14px; color:var(--fg-muted); position:relative; padding:6px 0;
+    transition:color .25s var(--ease);
+  }
+  .nav-links a::after{
+    content:""; position:absolute; left:0; right:0; bottom:0; height:1px;
+    background:var(--fg); transform:scaleX(0); transform-origin:right; transition:transform .3s var(--ease);
+  }
+  .nav-links a:hover, .nav-links a.active{ color:var(--fg); }
+  .nav-links a:hover::after, .nav-links a.active::after{ transform:scaleX(1); transform-origin:left; }
+
+  .nav-cta{ display:flex; align-items:center; gap:22px; }
+  .nav-toggle{ display:none; flex-direction:column; gap:5px; width:26px; }
+  .nav-toggle span{ height:1.5px; background:var(--fg); width:100%; transition: transform .3s var(--ease), opacity .3s var(--ease); }
+
+  .mobile-panel{
+    position:fixed; inset:var(--nav-h) 0 0 0; z-index:400;
+    background:var(--bg);
+    padding:36px 32px;
+    display:flex; flex-direction:column; gap:26px;
+    transform:translateY(-8px);
+    opacity:0; visibility:hidden;
+    transition: opacity .3s var(--ease), transform .3s var(--ease), visibility .3s;
+  }
+  .mobile-panel.open{ opacity:1; transform:translateY(0); visibility:visible; }
+  .mobile-panel a{ font-family:var(--font-display); font-size:26px; }
+
+  /* ---------- Hero ---------- */
+  #hero{
+    padding-top: calc(var(--nav-h) + 64px);
+    padding-bottom:80px;
+    min-height: 92vh;
+    display:flex; align-items:center;
+    background-image:
+      linear-gradient(to right, var(--line) 1px, transparent 1px);
+    background-size: 120px 100%;
+    background-position:center;
+  }
+  .hero-grid{
+    display:grid; grid-template-columns: 1.05fr 0.95fr; gap:40px; align-items:center;
+  }
+  .hero-copy .eyebrow{ margin-bottom:22px; }
+  .hero-copy h1{
+    font-size:clamp(2.4rem, 5.2vw, 4.4rem);
+    line-height:1.04;
+    margin-bottom:26px;
+  }
+  .hero-copy h1 span{ display:block; }
+  .hero-copy p{
+    font-size:17px; color:var(--fg-muted); max-width:480px; margin-bottom:34px;
+  }
+  .hero-actions{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:18px;}
+  .hero-note{ font-family:var(--font-mono); font-size:12px; color:var(--fg-faint); }
+
+  .helix-stage{ position:relative; height:560px; perspective:1200px; }
+  .helix-tilt{ width:100%; height:100%; transform-style:preserve-3d; transition: transform .2s ease-out; }
+  .helix-stage svg{ width:100%; height:100%; overflow:visible; }
+
+  .cap-marker{ cursor:pointer; }
+  .cap-marker .dot{ transition: r .25s var(--ease), fill .25s var(--ease); }
+  .cap-marker:hover .dot, .cap-marker:focus-visible .dot{ r:7; }
+  .cap-marker text{ font-family:var(--font-mono); font-size:12px; fill:var(--fg-muted); transition:fill .25s var(--ease); }
+  .cap-marker:hover text, .cap-marker:focus-visible text{ fill:var(--fg); }
+  .cap-marker .idx{ fill:var(--fg-faint); font-size:10px; }
+
+  /* ---------- Section shells ---------- */
+  .section-pad{ padding:120px 0; }
+  .section-head{ max-width:640px; margin-bottom:64px; }
+  .section-head .eyebrow{ margin-bottom:18px; }
+  .section-head h2{ font-size:clamp(1.9rem, 3.4vw, 2.75rem); line-height:1.12; margin-bottom:18px; }
+  .section-head p{ color:var(--fg-muted); font-size:16px; max-width:520px; }
+  .section-border-top{ border-top:1px solid var(--line); }
+
+  /* ---------- Capabilities ---------- */
+  .cap-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--radius-m); overflow:hidden; }
+  .cap-card{
+    background:var(--surface); padding:34px 26px; display:flex; flex-direction:column; gap:18px;
+    transition: background .3s var(--ease);
+    scroll-margin-top: calc(var(--nav-h) + 20px);
+  }
+  .cap-card:hover{ background:var(--surface-2); }
+  .cap-card.flash{ background:var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .cap-top{ display:flex; align-items:center; justify-content:space-between; }
+  .cap-num{ font-family:var(--font-mono); font-size:12px; color:var(--fg-faint); }
+  .cap-icon{ width:30px; height:30px; }
+  .cap-icon path, .cap-icon circle, .cap-icon rect{ stroke:var(--fg); }
+  .cap-card h3{ font-size:19px; }
+  .cap-card p{ color:var(--fg-muted); font-size:14.5px; }
+
+  /* ---------- Demo ---------- */
+  .demo-shell{
+    border:1px solid var(--line-strong); border-radius:var(--radius-l);
+    background:var(--surface); overflow:hidden;
+  }
+  .demo-tabs{ display:flex; border-bottom:1px solid var(--line); overflow-x:auto; }
+  .demo-tab{
+    padding:18px 26px; font-family:var(--font-mono); font-size:13px; color:var(--fg-faint);
+    border-right:1px solid var(--line); white-space:nowrap; position:relative;
+    transition:color .25s var(--ease);
+  }
+  .demo-tab .n{ color:var(--fg-faint); margin-right:8px; }
+  .demo-tab.active{ color:var(--fg); }
+  .demo-tab.active::after{ content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--fg); }
+  .demo-tab:hover{ color:var(--fg-muted); }
+
+  .demo-window{ padding:30px 30px 34px; }
+  .window-bar{ display:flex; gap:7px; margin-bottom:22px; }
+  .window-bar span{ width:9px; height:9px; border-radius:50%; border:1px solid var(--line-strong); }
+
+  .demo-pane{ display:none; }
+  .demo-pane.active{ display:block; }
+  .demo-prompt{
+    font-family:var(--font-mono); font-size:14px; color:var(--fg-muted); margin-bottom:20px;
+    display:flex; gap:10px;
+  }
+  .demo-prompt .arrow{ color:var(--fg-faint); flex-shrink:0; }
+  .demo-prompt .type-target{ color:var(--fg); }
+  .cursor-blink{ display:inline-block; width:7px; height:14px; background:var(--fg); margin-left:2px; vertical-align:-2px; animation:blink 1s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .demo-output{
+    font-family:var(--font-mono); font-size:13.5px; color:var(--fg-muted);
+    background:#000; border:1px solid var(--line); border-radius:var(--radius-s);
+    padding:20px 22px; line-height:1.75;
+    opacity:0; transform:translateY(6px);
+    transition:opacity .4s var(--ease), transform .4s var(--ease);
+  }
+  .demo-output.show{ opacity:1; transform:none; }
+  .demo-output .line{ display:block; opacity:0; transform:translateY(4px); transition:opacity .35s var(--ease), transform .35s var(--ease); }
+  .demo-output.show .line{ opacity:1; transform:none; }
+  .demo-output .hl{ color:var(--fg); }
+  .demo-output .dim{ color:var(--fg-faint); }
+  .demo-output p{ color:var(--fg); font-family:var(--font-body); font-size:14.5px; line-height:1.7; }
+
+  /* ---------- How it works ---------- */
+  .how-list{ display:flex; flex-direction:column; }
+  .how-row{
+    display:grid; grid-template-columns: 90px 1fr; gap:28px;
+    padding:34px 0; border-top:1px solid var(--line);
+    align-items:baseline;
+  }
+  .how-row:last-child{ border-bottom:1px solid var(--line); }
+  .how-num{ font-family:var(--font-mono); font-size:14px; color:var(--fg-faint); }
+  .how-row h3{ font-size:20px; margin-bottom:8px; }
+  .how-row p{ color:var(--fg-muted); font-size:15px; max-width:560px; }
+
+  /* ---------- Stats band ---------- */
+  .stats-band{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:var(--radius-m); overflow:hidden;
+  }
+  .stat-cell{ background:var(--surface); padding:46px 30px; text-align:left; }
+  .stat-num{ font-family:var(--font-display); font-size:clamp(2.4rem,4vw,3.2rem); font-weight:700; margin-bottom:6px; }
+  .stat-label{ color:var(--fg-muted); font-size:14px; }
+
+  /* ---------- Testimonials ---------- */
+  .testi-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .testi-card{
+    border:1px solid var(--line); border-radius:var(--radius-m); padding:32px 28px;
+    background:var(--surface); display:flex; flex-direction:column; justify-content:space-between; gap:28px;
+  }
+  .testi-quote{ font-family:var(--font-display); font-size:17px; line-height:1.5; }
+  .testi-who{ font-family:var(--font-mono); font-size:12px; color:var(--fg-faint); }
+  .testi-who strong{ color:var(--fg-muted); font-weight:500; }
+
+  /* ---------- Pricing ---------- */
+  .pricing-toggle{ display:flex; align-items:center; gap:14px; margin-bottom:56px; }
+  .switch{ width:44px; height:24px; border:1px solid var(--line-strong); border-radius:999px; position:relative; flex-shrink:0; }
+  .switch::after{ content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--fg); transition:transform .3s var(--ease); }
+  .pricing-toggle.annual .switch::after{ transform:translateX(20px); }
+  .toggle-label{ font-size:14px; color:var(--fg-muted); }
+  .toggle-label.on{ color:var(--fg); }
+  .save-badge{ font-family:var(--font-mono); font-size:11px; color:var(--fg-faint); border:1px solid var(--line); padding:3px 8px; border-radius:999px; }
+
+  .price-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; align-items:stretch; }
+  .price-card{
+    border:1px solid var(--line); border-radius:var(--radius-m); padding:36px 30px;
+    display:flex; flex-direction:column; background:var(--surface); position:relative;
+  }
+  .price-card.featured{ background:var(--invert-bg); color:var(--invert-fg); border-color:var(--invert-bg); }
+  .price-tag{ position:absolute; top:-1px; right:26px; background:var(--invert-fg); color:var(--invert-bg); font-family:var(--font-mono); font-size:11px; padding:5px 10px; border-radius:0 0 6px 6px; letter-spacing:.04em;}
+  .price-card h3{ font-size:18px; margin-bottom:6px; }
+  .price-card .price-desc{ font-size:13.5px; color:var(--fg-muted); margin-bottom:26px; }
+  .price-card.featured .price-desc{ color:#3a3a3a; }
+  .price-amount{ display:flex; align-items:baseline; gap:6px; margin-bottom:26px; }
+  .price-amount .num{ font-family:var(--font-display); font-size:2.6rem; font-weight:700; }
+  .price-amount .per{ font-family:var(--font-mono); font-size:13px; color:var(--fg-muted); }
+  .price-card.featured .per{ color:#3a3a3a; }
+  .price-feats{ display:flex; flex-direction:column; gap:12px; margin-bottom:32px; flex:1; }
+  .price-feats li{ font-size:14px; display:flex; gap:10px; color:var(--fg-muted); }
+  .price-card.featured .price-feats li{ color:#2b2b2b; }
+  .price-feats li svg{ flex-shrink:0; margin-top:3px; width:13px; height:13px; }
+  .price-card .btn-ghost{ border-color:var(--line-strong); }
+  .price-card.featured .btn-primary{ background:var(--invert-fg); color:var(--invert-bg); }
+
+  /* ---------- FAQ ---------- */
+  .faq-list{ max-width:760px; }
+  .faq-item{ border-top:1px solid var(--line); }
+  .faq-item:last-child{ border-bottom:1px solid var(--line); }
+  .faq-q{
+    width:100%; display:flex; align-items:center; justify-content:space-between;
+    padding:26px 0; text-align:left; font-family:var(--font-display); font-size:17px;
+  }
+  .faq-q .plus{ font-family:var(--font-mono); font-size:18px; color:var(--fg-faint); transition:transform .3s var(--ease); flex-shrink:0; margin-left:20px; }
+  .faq-item.open .faq-q .plus{ transform:rotate(45deg); }
+  .faq-a{ max-height:0; overflow:hidden; transition:max-height .35s var(--ease); }
+  .faq-a p{ color:var(--fg-muted); font-size:14.5px; padding-bottom:26px; max-width:600px; }
+
+  /* ---------- CTA final ---------- */
+  .cta-final{
+    text-align:center; padding:110px 0; border-top:1px solid var(--line);
+  }
+  .cta-final h2{ font-size:clamp(2rem,4.5vw,3.4rem); margin-bottom:18px; }
+  .cta-final p{ color:var(--fg-muted); margin-bottom:38px; }
+  .cta-final .hero-actions{ justify-content:center; }
+
+  /* ---------- Footer ---------- */
+  footer{ border-top:1px solid var(--line); padding:70px 0 34px; }
+  .footer-top{ display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:40px; margin-bottom:60px; }
+  .footer-brand p{ color:var(--fg-faint); font-size:13.5px; margin-top:14px; max-width:220px; }
+  .footer-col h4{ font-family:var(--font-mono); font-size:12px; color:var(--fg-faint); text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; font-weight:400;}
+  .footer-col a{ display:block; font-size:14px; color:var(--fg-muted); padding:6px 0; transition:color .2s; }
+  .footer-col a:hover{ color:var(--fg); }
+  .footer-bottom{ display:flex; align-items:center; justify-content:space-between; padding-top:28px; border-top:1px solid var(--line); }
+  .footer-bottom p{ font-size:12.5px; color:var(--fg-faint); }
+  .footer-social{ display:flex; gap:16px; }
+  .footer-social a{ width:32px; height:32px; border:1px solid var(--line); border-radius:50%; display:flex; align-items:center; justify-content:center; transition:border-color .2s; }
+  .footer-social a:hover{ border-color:var(--fg); }
+  .footer-social svg{ width:14px; height:14px; }
+
+  /* ---------- Reveal ---------- */
+  .reveal{ opacity:0; transform:translateY(18px); transition:opacity .7s var(--ease), transform .7s var(--ease); }
+  .reveal.is-visible{ opacity:1; transform:none; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:980px){
+    .hero-grid{ grid-template-columns:1fr; }
+    .helix-stage{ height:400px; order:-1; }
+    .cap-grid{ grid-template-columns:repeat(2,1fr); }
+    .stats-band, .testi-grid, .price-grid{ grid-template-columns:1fr; }
+    .footer-top{ grid-template-columns:1fr 1fr; row-gap:36px; }
+    .nav-links, .nav-cta .btn-ghost{ display:none; }
+    .nav-toggle{ display:flex; }
+  }
+  @media (max-width:640px){
+    .wrap{ padding:0 22px; }
+    .nav-inner{ padding:0 22px; }
+    .cap-grid{ grid-template-columns:1fr; }
+    .section-pad{ padding:84px 0; }
+    .footer-top{ grid-template-columns:1fr; }
+    .footer-bottom{ flex-direction:column; gap:18px; align-items:flex-start; }
+    .demo-window{ padding:24px 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+    html{ scroll-behavior:auto; }
+  }
+</style>
+</head>
+<body>
+
+<a href="#main" class="visually-hidden" style="position:absolute;left:-9999px;">Skip to content</a>
+
+<header id="siteHeader">
+  <div class="nav-inner">
+    <a href="#hero" class="logo" aria-label="Helix AI home">
+      <svg class="logo-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 3c0 0 14 4 14 9s-14 9-14 9" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M19 3c0 0-14 4-14 9s14 9 14 9" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      Helix AI
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#capabilities" data-nav>Capabilities</a>
+      <a href="#demo" data-nav>Demo</a>
+      <a href="#how" data-nav>How it works</a>
+      <a href="#pricing" data-nav>Pricing</a>
+      <a href="#faq" data-nav>FAQ</a>
+    </nav>
+
+    <div class="nav-cta">
+      <a href="#pricing" class="btn btn-ghost btn-sm">Sign in</a>
+      <a href="#pricing" class="btn btn-primary btn-sm">Start free</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobilePanel">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-panel" id="mobilePanel">
+  <a href="#capabilities">Capabilities</a>
+  <a href="#demo">Demo</a>
+  <a href="#how">How it works</a>
+  <a href="#pricing">Pricing</a>
+  <a href="#faq">FAQ</a>
+  <a href="#pricing" class="btn btn-primary" style="margin-top:10px;">Start free</a>
+</div>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">ONE MODEL · FOUR DISCIPLINES</p>
+        <h1>
+          <span>Write it. Code it.</span>
+          <span>Run it. Script it.</span>
+        </h1>
+        <p>Helix AI is one assistant that moves fluidly across four disciplines — writing, coding, running models, and scripting automation — without losing the thread between them.</p>
+        <div class="hero-actions">
+          <a href="#pricing" class="btn btn-primary magnetic">Start free →</a>
+          <a href="#demo" class="btn btn-ghost magnetic">Watch it work ↓</a>
+        </div>
+        <p class="hero-note">Free to start. No credit card required.</p>
+      </div>
+
+      <div class="helix-stage" id="helixStage">
+        <div class="helix-tilt" id="helixTilt">
+          <svg id="helixSvg" viewBox="0 0 380 560" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAPABILITIES -->
+  <section id="capabilities" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">THE FOUR STRANDS</p>
+        <h2>Everything a working day needs, woven together</h2>
+        <p>Helix AI isn't four tools stitched together after the fact. It's one model, routed across four disciplines, sharing a single memory.</p>
+      </div>
+
+      <div class="cap-grid reveal">
+        <div class="cap-card" id="cap-write" data-cap="write">
+          <div class="cap-top">
+            <svg class="cap-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20l3.5-1 11-11a2 2 0 0 0-3-3L4.5 16.5 3.5 20z" stroke-width="1.3" stroke-linejoin="round"/></svg>
+            <span class="cap-num">01</span>
+          </div>
+          <h3>Write</h3>
+          <p>Draft, edit, and polish long-form docs, emails, and briefs that sound like you — revised in place instead of regenerated from scratch.</p>
+        </div>
+
+        <div class="cap-card" id="cap-code" data-cap="code">
+          <div class="cap-top">
+            <svg class="cap-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6L3 12l6 6M15 6l6 6-6 6" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>
+            <span class="cap-num">02</span>
+          </div>
+          <h3>Code</h3>
+          <p>Ship full files and multi-file changes, with real project context — not just isolated snippets that need stitching together.</p>
+        </div>
+
+        <div class="cap-card" id="cap-model" data-cap="model">
+          <div class="cap-top">
+            <svg class="cap-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="1.3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span class="cap-num">03</span>
+          </div>
+          <h3>Run models</h3>
+          <p>Kick off training runs, track experiments, and read the results back in plain language instead of raw logs.</p>
+        </div>
+
+        <div class="cap-card" id="cap-script" data-cap="script">
+          <div class="cap-top">
+            <svg class="cap-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3v18M19 3v18M8 8h8M8 13h5" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span class="cap-num">04</span>
+          </div>
+          <h3>Script</h3>
+          <p>Turn a described task into a working automation — scheduled and monitored without ever leaving the thread.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEMO -->
+  <section id="demo" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">SEE IT WORK</p>
+        <h2>One thread, four directions</h2>
+        <p>Switch strands to see how the same conversation adapts to what you ask of it.</p>
+      </div>
+
+      <div class="demo-shell reveal">
+        <div class="demo-tabs" role="tablist" aria-label="Capability demos">
+          <button class="demo-tab active" data-tab="write" role="tab" aria-selected="true"><span class="n">01</span>Write</button>
+          <button class="demo-tab" data-tab="code" role="tab" aria-selected="false"><span class="n">02</span>Code</button>
+          <button class="demo-tab" data-tab="model" role="tab" aria-selected="false"><span class="n">03</span>Model</button>
+          <button class="demo-tab" data-tab="script" role="tab" aria-selected="false"><span class="n">04</span>Script</button>
+        </div>
+
+        <div class="demo-window">
+          <div class="window-bar"><span></span><span></span><span></span></div>
+
+          <div class="demo-pane active" data-pane="write">
+            <p class="demo-prompt"><span class="arrow">›</span><span class="type-target" data-text="Turn these bullet points into a client-ready update:"></span></p>
+            <div class="demo-output">
+              <p>"Quick update: the migration wrapped two days ahead of schedule, and error rates have kept dropping since last sprint. Next up is the EU rollout — we'll share a firm date by Friday."</p>
+            </div>
+          </div>
+
+          <div class="demo-pane" data-pane="code">
+            <p class="demo-prompt"><span class="arrow">›</span><span class="type-target" data-text="Write a function that retries a flaky API call with backoff."></span></p>
+            <div class="demo-output">
+              <span class="line dim">def call_with_backoff(fn, retries=4, base_delay=0.5):</span>
+              <span class="line">&nbsp;&nbsp;for attempt in range(retries):</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;try:</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return fn()</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;except RequestError:</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if attempt == retries - 1:</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;raise</span>
+              <span class="line">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;time.sleep(base_delay * (2 ** attempt))</span>
+            </div>
+          </div>
+
+          <div class="demo-pane" data-pane="model">
+            <p class="demo-prompt"><span class="arrow">›</span><span class="type-target" data-text="Fine-tune on the support-ticket dataset and tell me when it's ready."></span></p>
+            <div class="demo-output">
+              <span class="line dim">run started · dataset: support-tickets-v3 (18,204 rows)</span>
+              <span class="line dim">epoch 1/3 · loss 0.842 → 0.611</span>
+              <span class="line dim">epoch 2/3 · loss 0.611 → 0.398</span>
+              <span class="line dim">epoch 3/3 · loss 0.398 → 0.276</span>
+              <span class="line hl">eval accuracy: 91.4% · run complete in 14m</span>
+              <span class="line">Helix: Fine-tune finished — accuracy is up 6 points over the last run. Ready to deploy to staging?</span>
+            </div>
+          </div>
+
+          <div class="demo-pane" data-pane="script">
+            <p class="demo-prompt"><span class="arrow">›</span><span class="type-target" data-text="Every Monday, pull last week's tickets and email me a summary."></span></p>
+            <div class="demo-output">
+              <span class="line dim">schedule set · trigger: every Monday, 07:00</span>
+              <span class="line dim">step 1 · fetch tickets (last 7 days) — 214 found</span>
+              <span class="line dim">step 2 · summarize by category</span>
+              <span class="line dim">step 3 · send email → you@company.com</span>
+              <span class="line hl">Helix: saved as 'weekly-ticket-summary'. First run is Monday at 7:00.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="how" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">GETTING STARTED</p>
+        <h2>Four steps, one thread</h2>
+      </div>
+
+      <div class="how-list reveal">
+        <div class="how-row">
+          <span class="how-num">01</span>
+          <div><h3>Connect your context</h3><p>Point Helix at your docs, repo, or dataset. It reads the room before you ask anything.</p></div>
+        </div>
+        <div class="how-row">
+          <span class="how-num">02</span>
+          <div><h3>Ask in plain language</h3><p>Describe the outcome, not the syntax. Helix works out which discipline to route to.</p></div>
+        </div>
+        <div class="how-row">
+          <span class="how-num">03</span>
+          <div><h3>Watch it route</h3><p>Helix pulls in writing, code, models, or scripts as needed — sometimes all four in one reply.</p></div>
+        </div>
+        <div class="how-row">
+          <span class="how-num">04</span>
+          <div><h3>Review and ship</h3><p>Every output is editable in place. Approve, adjust, or ask it to go again.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="stats-band reveal">
+        <div class="stat-cell"><div class="stat-num" data-count="4">0</div><p class="stat-label">disciplines woven into one model</p></div>
+        <div class="stat-cell"><div class="stat-num" data-count="1">0</div><p class="stat-label">shared memory across every strand</p></div>
+        <div class="stat-cell"><div class="stat-num" data-count="0">–</div><p class="stat-label">tabs to switch between while you work</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="testimonials" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">FROM THE THREAD</p>
+        <h2>What changes when it's one assistant</h2>
+      </div>
+
+      <div class="testi-grid reveal">
+        <div class="testi-card">
+          <p class="testi-quote">"Helix is the first assistant that remembers what I asked yesterday when I come back today."</p>
+          <p class="testi-who"><strong>R. Adeyemi</strong> — Product Lead, Northlane</p>
+        </div>
+        <div class="testi-card">
+          <p class="testi-quote">"I stopped keeping a separate tab open for code. It just stays in the same thread as the spec."</p>
+          <p class="testi-who"><strong>J. Torres</strong> — Senior Engineer, Fielding Labs</p>
+        </div>
+        <div class="testi-card">
+          <p class="testi-quote">"The scripting strand alone paid for the subscription in the first week."</p>
+          <p class="testi-who"><strong>M. Okafor</strong> — Operations Manager, Voss &amp; Reed</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">PRICING</p>
+        <h2>Start free. Stay for as long as it helps.</h2>
+      </div>
+
+      <div class="pricing-toggle reveal" id="pricingToggle">
+        <span class="toggle-label on" data-label="monthly">Monthly</span>
+        <button class="switch" id="toggleSwitch" role="switch" aria-checked="false" aria-label="Toggle annual billing"></button>
+        <span class="toggle-label" data-label="annual">Annual</span>
+        <span class="save-badge">save ~20%</span>
+      </div>
+
+      <div class="price-grid reveal">
+        <div class="price-card">
+          <h3>Starter</h3>
+          <p class="price-desc">For getting the thread started.</p>
+          <div class="price-amount"><span class="num">$0</span><span class="per">/ month</span></div>
+          <ul class="price-feats">
+            <li>✓ Write &amp; code strands</li>
+            <li>✓ 20 requests / day</li>
+            <li>✓ Community support</li>
+          </ul>
+          <a href="#" class="btn btn-ghost btn-block">Start free</a>
+        </div>
+
+        <div class="price-card featured">
+          <span class="price-tag">MOST POPULAR</span>
+          <h3>Professional</h3>
+          <p class="price-desc">For daily, all-discipline work.</p>
+          <div class="price-amount"><span class="num" data-monthly="$24" data-annual="$19">$24</span><span class="per">/ month</span></div>
+          <ul class="price-feats">
+            <li>✓ All four strands unlocked</li>
+            <li>✓ Unlimited requests</li>
+            <li>✓ Model run scheduling</li>
+            <li>✓ Priority support</li>
+          </ul>
+          <a href="#" class="btn btn-primary btn-block">Start Professional</a>
+        </div>
+
+        <div class="price-card">
+          <h3>Team</h3>
+          <p class="price-desc">For teams sharing one thread.</p>
+          <div class="price-amount"><span class="num">Custom</span></div>
+          <ul class="price-feats">
+            <li>✓ Everything in Professional</li>
+            <li>✓ Shared workspaces &amp; memory</li>
+            <li>✓ Admin controls &amp; audit log</li>
+            <li>✓ Dedicated onboarding</li>
+          </ul>
+          <a href="#" class="btn btn-ghost btn-block">Talk to us</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="section-pad section-border-top">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">QUESTIONS</p>
+        <h2>Good to know</h2>
+      </div>
+
+      <div class="faq-list reveal">
+        <div class="faq-item">
+          <button class="faq-q"><span>Is Helix AI one model or four separate tools?</span><span class="plus">+</span></button>
+          <div class="faq-a"><p>One model, routed across four disciplines. Writing, code, model runs, and scripts all share the same memory of your conversation instead of living in separate tools.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span>Can it actually run and train models, or just talk about them?</span><span class="plus">+</span></button>
+          <div class="faq-a"><p>Helix kicks off real runs, tracks their progress, and reports results back in plain language — you don't have to leave the thread to check a separate dashboard.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span>What can the scripting strand automate?</span><span class="plus">+</span></button>
+          <div class="faq-a"><p>Anything you can describe as a repeatable task — pulling data on a schedule, summarizing it, and sending it where it needs to go.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span>Is my data used to train the model?</span><span class="plus">+</span></button>
+          <div class="faq-a"><p>No. Your conversations and files stay yours by default and are not used to train Helix's underlying models.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q"><span>Can I cancel anytime?</span><span class="plus">+</span></button>
+          <div class="faq-a"><p>Yes — downgrade to Starter or cancel from your account at any time, no forms to fill out.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="cta-final">
+    <div class="wrap">
+      <h2 class="reveal">Start the thread.</h2>
+      <p class="reveal">Free to start, four disciplines deep, one memory the whole way through.</p>
+      <div class="hero-actions reveal">
+        <a href="#pricing" class="btn btn-primary magnetic">Start free →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#hero" class="logo">
+          <svg class="logo-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3c0 0 14 4 14 9s-14 9-14 9" stroke-width="1.6" stroke-linecap="round"/><path d="M19 3c0 0-14 4-14 9s14 9 14 9" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Helix AI
+        </a>
+        <p>Your personal AI assistant.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#demo">Demo</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div class="footer-col">
+        <h4>Company</h4>
+        <a href="#">About</a>
+        <a href="#">Careers</a>
+        <a href="#">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="#faq">FAQ</a>
+        <a href="#">Docs</a>
+        <a href="#">Status</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© <span id="year"></span> Helix AI. All rights reserved.</p>
+      <div class="footer-social">
+        <a href="#" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>
+        <a href="#" aria-label="Docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v5h5"/></svg></a>
+        <a href="#" aria-label="Status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isTouch = 'ontouchstart' in window;
+
+  /* ---------- Year ---------- */
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ---------- Header scroll state ---------- */
+  var header = document.getElementById('siteHeader');
+  function onScroll(){
+    if(window.scrollY > 8){ header.classList.add('scrolled'); }
+    else{ header.classList.remove('scrolled'); }
+  }
+  document.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- Mobile nav ---------- */
+  var navToggle = document.getElementById('navToggle');
+  var mobilePanel = document.getElementById('mobilePanel');
+  navToggle.addEventListener('click', function(){
+    var open = mobilePanel.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.classList.toggle('is-open', open);
+  });
+  mobilePanel.querySelectorAll('a').forEach(function(a){
+    a.addEventListener('click', function(){
+      mobilePanel.classList.remove('open');
+      navToggle.setAttribute('aria-expanded','false');
+    });
+  });
+
+  /* ---------- Scrollspy ---------- */
+  var navLinks = document.querySelectorAll('[data-nav]');
+  var spySections = ['capabilities','demo','how','pricing','faq'].map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  if('IntersectionObserver' in window && spySections.length){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          var id = entry.target.id;
+          navLinks.forEach(function(l){ l.classList.toggle('active', l.getAttribute('href') === '#'+id); });
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    spySections.forEach(function(s){ spy.observe(s); });
+  }
+
+  /* ---------- Reveal on scroll ---------- */
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var ro = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('is-visible');
+          ro.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function(el){ ro.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('is-visible'); });
+  }
+
+  /* ---------- Animated stat counters ---------- */
+  var statEls = document.querySelectorAll('.stat-num[data-count]');
+  function animateCount(el){
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    if(isNaN(target)){ return; }
+    if(target === 0){ el.textContent = '0'; return; }
+    var start = 0, duration = 900, startTime = null;
+    function step(ts){
+      if(!startTime) startTime = ts;
+      var progress = Math.min((ts - startTime) / duration, 1);
+      el.textContent = Math.floor(progress * target);
+      if(progress < 1){ requestAnimationFrame(step); } else { el.textContent = target; }
+    }
+    requestAnimationFrame(step);
+  }
+  if('IntersectionObserver' in window){
+    var so = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ animateCount(entry.target); so.unobserve(entry.target); }
+      });
+    }, { threshold: 0.6 });
+    statEls.forEach(function(el){ so.observe(el); });
+  }
+
+  /* ---------- Capability marker click -> scroll + flash ---------- */
+  document.querySelectorAll('[data-jump]').forEach(function(marker){
+    marker.addEventListener('click', function(){
+      var target = document.getElementById('cap-' + marker.getAttribute('data-jump'));
+      if(!target) return;
+      target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      target.classList.add('flash');
+      setTimeout(function(){ target.classList.remove('flash'); }, 1400);
+    });
+  });
+
+  /* ---------- Magnetic buttons ---------- */
+  if(!isTouch && !reduceMotion){
+    document.querySelectorAll('.magnetic').forEach(function(btn){
+      btn.addEventListener('mousemove', function(e){
+        var r = btn.getBoundingClientRect();
+        var x = e.clientX - r.left - r.width/2;
+        var y = e.clientY - r.top - r.height/2;
+        btn.style.transform = 'translate(' + (x*0.18) + 'px,' + (y*0.35) + 'px)';
+      });
+      btn.addEventListener('mouseleave', function(){ btn.style.transform = 'translate(0,0)'; });
+    });
+  }
+
+  /* ---------- Hero parallax tilt ---------- */
+  var stage = document.getElementById('helixStage');
+  var tilt = document.getElementById('helixTilt');
+  if(stage && tilt && !isTouch && !reduceMotion){
+    stage.addEventListener('mousemove', function(e){
+      var r = stage.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      tilt.style.transform = 'rotateY(' + (px*10) + 'deg) rotateX(' + (py*-10) + 'deg)';
+    });
+    stage.addEventListener('mouseleave', function(){ tilt.style.transform = 'rotateY(0) rotateX(0)'; });
+  }
+
+  /* ---------- Double helix visual ---------- */
+  var svg = document.getElementById('helixSvg');
+  if(svg){
+    var NS = 'http://www.w3.org/2000/svg';
+    var STEPS = 42, TURNS = 3.2, AMP = 90, CX = 190, Y0 = 26, Y1 = 534;
+    var SPACING = (Y1 - Y0) / STEPS;
+    var nodesA = [], nodesB = [], rungs = [];
+
+    for(var i=0;i<=STEPS;i++){
+      var c = document.createElementNS(NS,'circle');
+      c.setAttribute('r', '2.4');
+      c.setAttribute('fill', '#f5f5f2');
+      svg.appendChild(c);
+      nodesA.push(c);
+    }
+    for(var j=0;j<=STEPS;j++){
+      var c2 = document.createElementNS(NS,'circle');
+      c2.setAttribute('r', '2.4');
+      c2.setAttribute('fill', '#f5f5f2');
+      svg.appendChild(c2);
+      nodesB.push(c2);
+    }
+    for(var k=0;k<=STEPS;k+=4){
+      var line = document.createElementNS(NS,'line');
+      line.setAttribute('stroke', '#f5f5f2');
+      line.setAttribute('stroke-width', '1');
+      svg.appendChild(line);
+      rungs.push({el: line, idx: k});
+    }
+
+    /* fixed capability markers (spine) */
+    var caps = [
+      { y: 90,  label: 'Write',  idx:'01', key:'write' },
+      { y: 230, label: 'Code',   idx:'02', key:'code' },
+      { y: 370, label: 'Model',  idx:'03', key:'model' },
+      { y: 500, label: 'Script', idx:'04', key:'script' }
+    ];
+    var spine = document.createElementNS(NS,'line');
+    spine.setAttribute('x1', CX); spine.setAttribute('x2', CX);
+    spine.setAttribute('y1', caps[0].y); spine.setAttribute('y2', caps[caps.length-1].y);
+    spine.setAttribute('stroke', 'rgba(245,245,242,0.18)');
+    spine.setAttribute('stroke-width', '1');
+    svg.appendChild(spine);
+
+    caps.forEach(function(cap){
+      var g = document.createElementNS(NS,'g');
+      g.setAttribute('class','cap-marker');
+      g.setAttribute('data-jump', cap.key);
+      g.setAttribute('tabindex','0');
+      g.setAttribute('role','button');
+      g.setAttribute('aria-label', 'Jump to ' + cap.label);
+
+      var dot = document.createElementNS(NS,'circle');
+      dot.setAttribute('class','dot');
+      dot.setAttribute('cx', CX); dot.setAttribute('cy', cap.y); dot.setAttribute('r','5');
+      dot.setAttribute('fill', '#050505');
+      dot.setAttribute('stroke', '#f5f5f2');
+      dot.setAttribute('stroke-width','1.4');
+      g.appendChild(dot);
+
+      var idxText = document.createElementNS(NS,'text');
+      idxText.setAttribute('class','idx');
+      idxText.setAttribute('x', CX + 16); idxText.setAttribute('y', cap.y - 6);
+      idxText.textContent = cap.idx;
+      g.appendChild(idxText);
+
+      var labelText = document.createElementNS(NS,'text');
+      labelText.setAttribute('x', CX + 16); labelText.setAttribute('y', cap.y + 10);
+      labelText.textContent = cap.label;
+      g.appendChild(labelText);
+
+      svg.appendChild(g);
+    });
+
+    var phase = 0;
+    var running = true;
+    function render(){
+      for(var a=0;a<=STEPS;a++){
+        var angle = a * (TURNS*2*Math.PI/STEPS) + phase;
+        var x = CX + AMP*Math.sin(angle);
+        var y = Y0 + a*SPACING;
+        var depth = Math.cos(angle);
+        nodesA[a].setAttribute('cx', x);
+        nodesA[a].setAttribute('cy', y);
+        nodesA[a].setAttribute('r', (2 + depth*1.3).toFixed(2));
+        nodesA[a].setAttribute('opacity', (0.35 + (depth+1)/2*0.65).toFixed(2));
+      }
+      for(var b=0;b<=STEPS;b++){
+        var angle2 = b * (TURNS*2*Math.PI/STEPS) + phase + Math.PI;
+        var x2 = CX + AMP*Math.sin(angle2);
+        var y2 = Y0 + b*SPACING;
+        var depth2 = Math.cos(angle2);
+        nodesB[b].setAttribute('cx', x2);
+        nodesB[b].setAttribute('cy', y2);
+        nodesB[b].setAttribute('r', (2 + depth2*1.3).toFixed(2));
+        nodesB[b].setAttribute('opacity', (0.35 + (depth2+1)/2*0.65).toFixed(2));
+      }
+      rungs.forEach(function(r){
+        var idx = r.idx;
+        r.el.setAttribute('x1', nodesA[idx].getAttribute('cx'));
+        r.el.setAttribute('y1', nodesA[idx].getAttribute('cy'));
+        r.el.setAttribute('x2', nodesB[idx].getAttribute('cx'));
+        r.el.setAttribute('y2', nodesB[idx].getAttribute('cy'));
+        r.el.setAttribute('opacity', 0.18);
+      });
+    }
+    render();
+
+    if(!reduceMotion){
+      var lastTs = null;
+      function loop(ts){
+        if(!running){ return; }
+        phase += 0.0072;
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      if('IntersectionObserver' in window){
+        var hio = new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            running = entry.isIntersecting;
+            if(running){ requestAnimationFrame(loop); }
+          });
+        }, { threshold: 0.05 });
+        hio.observe(document.getElementById('hero'));
+      }
+    }
+  }
+
+  /* ---------- Demo tabs + typing effect ---------- */
+  var tabs = document.querySelectorAll('.demo-tab');
+  var panes = document.querySelectorAll('.demo-pane');
+
+  function typePane(pane){
+    var target = pane.querySelector('.type-target');
+    var output = pane.querySelector('.demo-output');
+    if(!target) return;
+    var text = target.getAttribute('data-text') || '';
+    target.textContent = '';
+    output.classList.remove('show');
+
+    if(reduceMotion){
+      target.textContent = text;
+      output.classList.add('show');
+      return;
+    }
+
+    var i = 0;
+    var cursor = document.createElement('span');
+    cursor.className = 'cursor-blink';
+    function tick(){
+      if(i <= text.length){
+        target.textContent = text.slice(0, i);
+        target.appendChild(cursor);
+        i++;
+        setTimeout(tick, 14);
+      } else {
+        cursor.remove();
+        setTimeout(function(){ output.classList.add('show'); }, 150);
+      }
+    }
+    tick();
+  }
+
+  function activateTab(key){
+    tabs.forEach(function(t){
+      var on = t.getAttribute('data-tab') === key;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panes.forEach(function(p){
+      var on = p.getAttribute('data-pane') === key;
+      p.classList.toggle('active', on);
+      if(on){ typePane(p); }
+    });
+  }
+
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ activateTab(t.getAttribute('data-tab')); });
+  });
+
+  if('IntersectionObserver' in window){
+    var demoSection = document.getElementById('demo');
+    var typed = false;
+    var dio = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting && !typed){
+          typed = true;
+          typePane(document.querySelector('.demo-pane.active'));
+        }
+      });
+    }, { threshold: 0.4 });
+    if(demoSection){ dio.observe(demoSection); }
+  }
+
+  /* ---------- Pricing toggle ---------- */
+  var toggleWrap = document.getElementById('pricingToggle');
+  var toggleSwitch = document.getElementById('toggleSwitch');
+  var priceNums = document.querySelectorAll('.price-amount .num[data-monthly]');
+  function setAnnual(annual){
+    toggleWrap.classList.toggle('annual', annual);
+    toggleSwitch.setAttribute('aria-checked', annual ? 'true' : 'false');
+    toggleWrap.querySelector('[data-label="monthly"]').classList.toggle('on', !annual);
+    toggleWrap.querySelector('[data-label="annual"]').classList.toggle('on', annual);
+    priceNums.forEach(function(el){
+      el.textContent = annual ? el.getAttribute('data-annual') : el.getAttribute('data-monthly');
+    });
+  }
+  if(toggleSwitch){
+    toggleSwitch.addEventListener('click', function(){
+      setAnnual(!toggleWrap.classList.contains('annual'));
+    });
+  }
+
+  /* ---------- FAQ accordion ---------- */
+  document.querySelectorAll('.faq-item').forEach(function(item){
+    var q = item.querySelector('.faq-q');
+    var a = item.querySelector('.faq-a');
+    q.addEventListener('click', function(){
+      var open = item.classList.toggle('open');
+      a.style.maxHeight = open ? a.scrollHeight + 'px' : 0;
+    });
+  });
+
+})();
+</script>
+
+</body>
+</html>
